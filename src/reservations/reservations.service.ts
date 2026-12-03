@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
+import { ReservationStatus } from '../generated/prisma/enums';
 
 @Injectable()
 export class ReservationsService {
@@ -78,4 +79,46 @@ export class ReservationsService {
 
     return reservation;
   }
-}
+
+async complete(id: string, pickupCode: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const reservation = await tx.reservation.findUnique({
+        where: { id },
+        include: { listing: true },
+      });
+
+      if (!reservation) {
+        throw new NotFoundException(`Reservation with id ${id} not found`);
+      }
+
+      if (reservation.pickupCode !== pickupCode) {
+        throw new BadRequestException('Invalid pickup code');
+      }
+
+      if (reservation.status === ReservationStatus.PICKED_UP) {
+        throw new BadRequestException('Reservation has already been picked up');
+      }
+
+      const updated = await tx.reservation.update({
+        where: { id },
+        data: {
+          status: ReservationStatus.PICKED_UP,
+          completedAt: new Date(),
+        },
+      });
+
+      const estimatedMealsEquiv = reservation.quantityClaimed * 2;
+      const estimatedKgSaved = Number((reservation.quantityClaimed * 0.5).toFixed(2));
+
+      await tx.impactLog.create({
+        data: {
+          listingId: reservation.listingId,
+          reservationId: reservation.id,
+          estimatedMealsEquiv,
+          estimatedKgSaved,
+        },
+      });
+
+      return updated;
+    });
+}}

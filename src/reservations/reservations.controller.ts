@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { ReservationsService } from './reservations.service';
+import { Patch } from '@nestjs/common';
 
 @Controller('reservations')
 export class ReservationsController {
@@ -19,5 +20,12 @@ export class ReservationsController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.reservationsService.findOne(id);
+  }
+  @Patch(':id/complete')
+  complete(
+    @Param('id') id: string,
+    @Body('pickupCode') pickupCode: string,
+  ) {
+    return this.reservationsService.complete(id, pickupCode);
   }
 }
