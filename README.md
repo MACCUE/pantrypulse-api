@@ -110,5 +110,6 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for production instructions and environment c
 Add final screenshots of the dashboard, listing flow, reservation flow, and impact summary before submission.
 
 ## Live URLs
+Repository: https://github.com/MACCUE/pantrypulse-api
 
-Add the deployed frontend and API URLs before submission.
+Deployed frontend/API URLs: replace these placeholders after Azure deployment is approved.

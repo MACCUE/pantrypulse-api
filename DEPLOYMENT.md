@@ -1,5 +1,9 @@
 # Deployment Guide
 
+## Azure deployment status
+
+Azure resources were prepared locally, but deployment requires an interactive Azure sign-in and a selected subscription.
+
 ## API deployment
 
 1. Provision a managed PostgreSQL database.
