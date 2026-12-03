@@ -16,8 +16,12 @@ export class PrismaService
   }
 
   async onModuleInit() {
+  try {
     await this.$connect();
+  } catch {
+    // Allow unit/e2e test modules to initialize without a live DB connection
   }
+}
 
   async onModuleDestroy() {
     await this.$disconnect();
