@@ -34,4 +34,20 @@ export class ImpactLogsService {
 
     return log;
   }
+
+  async summary() {
+    const result = await this.prisma.impactLog.aggregate({
+      _sum: {
+        estimatedKgSaved: true,
+        estimatedMealsEquiv: true,
+      },
+      _count: { _all: true },
+    });
+
+    return {
+      completedPickups: result._count._all,
+      estimatedKgSaved: result._sum.estimatedKgSaved ?? 0,
+      estimatedMealsEquiv: result._sum.estimatedMealsEquiv ?? 0,
+    };
+  }
 }

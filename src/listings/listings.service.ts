@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateListingDto } from './dto/create-listing.dto';
 
@@ -14,7 +14,25 @@ export class ListingsService {
     if (!donor) {
       throw new NotFoundException(`Donor user with id ${dto.donorId} not found`);
     }
-return this.prisma.surplusListing.create({
+    if (donor.role !== 'DONOR' && donor.role !== 'ADMIN') {
+      throw new BadRequestException('Only donor or admin users can create listings');
+    }
+
+    const expiresAt = new Date(dto.expiresAt);
+    const pickupStart = new Date(dto.pickupStart);
+    const pickupEnd = new Date(dto.pickupEnd);
+
+    if (pickupEnd <= pickupStart) {
+      throw new BadRequestException('Pickup end time must be after pickup start time');
+    }
+    if (expiresAt < new Date()) {
+      throw new BadRequestException('Expiry time cannot be in the past');
+    }
+    if ((dto.remainingQuantity ?? dto.totalQuantity) > dto.totalQuantity) {
+      throw new BadRequestException('Remaining quantity cannot exceed total quantity');
+    }
+
+    return this.prisma.surplusListing.create({
       data: {
         donorId: dto.donorId,
         title: dto.title,

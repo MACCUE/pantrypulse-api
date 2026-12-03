@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 
 export class CreateListingDto {
-@IsString()
+  @IsString()
   @IsNotEmpty()
   donorId: string;
 

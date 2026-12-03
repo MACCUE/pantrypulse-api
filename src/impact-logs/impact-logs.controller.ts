@@ -6,6 +6,11 @@ import { ImpactLogsService } from './impact-logs.service';
 export class ImpactLogsController {
   constructor(private readonly impactLogsService: ImpactLogsService) {}
 
+  @Get('summary')
+  summary() {
+    return this.impactLogsService.summary();
+  }
+
   @Post()
   create(@Body() dto: CreateImpactLogDto) {
     return this.impactLogsService.create(dto);

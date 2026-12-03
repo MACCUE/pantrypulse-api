@@ -36,6 +36,16 @@ export class ReservationsService {
         throw new NotFoundException(`Listing with id ${dto.listingId} not found`);
       }
 
+      if (listing.status !== 'AVAILABLE') {
+        throw new BadRequestException('Listing is no longer available');
+      }
+      if (listing.pickupEnd <= new Date()) {
+        throw new BadRequestException('The pickup window has ended');
+      }
+      if (listing.expiresAt <= new Date()) {
+        throw new BadRequestException('The listing has expired');
+      }
+
       if (listing.remainingQuantity < dto.quantity) {
         throw new BadRequestException(
           `Only ${listing.remainingQuantity} ${listing.unit} remaining`,
@@ -55,6 +65,7 @@ export class ReservationsService {
         where: { id: dto.listingId },
         data: {
           remainingQuantity: listing.remainingQuantity - dto.quantity,
+          status: listing.remainingQuantity - dto.quantity === 0 ? 'CLAIMED' : listing.status,
         },
       });
 
