@@ -63,9 +63,8 @@ pantrypulse-api/
 From the repository root:
 
 ```bash
-cd pantrypulse-api
 npm install
-Copy-Item .env.example .env
+Copy-Item .env.example .env  # PowerShell; use cp .env.example .env on macOS/Linux
 npx prisma generate
 npx prisma migrate deploy
 npm run start:dev
@@ -91,7 +90,7 @@ OBSERVE_APP_SECRET=<secret>
 ```bash
 cd client
 npm install
-Copy-Item .env.example .env
+Copy-Item .env.example .env  # PowerShell; use cp .env.example .env on macOS/Linux
 npm run dev
 ```
 
@@ -149,7 +148,7 @@ PantryPulse supports **UN Sustainable Development Goal 2: Zero Hunger** by reduc
 
 ## Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for Azure and static-host deployment instructions.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for provider-neutral API and static-site deployment instructions.
 
 ## Screenshots
 
@@ -160,5 +159,5 @@ Additional submission screenshots should show listing publication, reservation/p
 ## Live URLs
 
 - Repository: https://github.com/MACCUE/pantrypulse-api
-- Deployed frontend: pending Azure deployment
-- Deployed API: pending Azure deployment
+- Deployed frontend: not deployed yet
+- Deployed API: not deployed yet

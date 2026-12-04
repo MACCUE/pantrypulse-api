@@ -2,16 +2,61 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
+  let prisma: {
+    user: { findUnique: ReturnType<typeof vi.fn> };
+    surplusListing: {
+      create: ReturnType<typeof vi.fn>;
+      findUnique: ReturnType<typeof vi.fn>;
+      updateMany: ReturnType<typeof vi.fn>;
+    };
+    reservation: {
+      create: ReturnType<typeof vi.fn>;
+      findUnique: ReturnType<typeof vi.fn>;
+      update: ReturnType<typeof vi.fn>;
+    };
+    impactLog: {
+      create: ReturnType<typeof vi.fn>;
+      aggregate: ReturnType<typeof vi.fn>;
+    };
+    $transaction: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
+    prisma = {
+      user: { findUnique: vi.fn() },
+      surplusListing: {
+        create: vi.fn(),
+        findUnique: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      reservation: {
+        create: vi.fn(),
+        findUnique: vi.fn(),
+        update: vi.fn(),
+      },
+      impactLog: {
+        create: vi.fn(),
+        aggregate: vi.fn(),
+      },
+      $transaction: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(
+      (operation: (transactionClient: typeof prisma) => Promise<unknown>) =>
+        operation(prisma),
+    );
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
@@ -43,6 +88,144 @@ describe('AppController (e2e)', () => {
     return request(app.getHttpServer())
       .patch('/reservations/reservation-1/complete')
       .send({ pickupCode: 'bad' })
+      .expect(400);
+  });
+
+  it('creates a listing, reserves stock, completes pickup, and reports impact', async () => {
+    const now = Date.now();
+    const listing = {
+      id: 'listing-1',
+      donorId: 'donor-1',
+      title: 'Seasonal vegetables',
+      description: 'Fresh vegetables',
+      category: 'produce',
+      totalQuantity: 5,
+      remainingQuantity: 5,
+      unit: 'kg',
+      expiresAt: new Date(now + 3 * 60 * 60 * 1000),
+      pickupStart: new Date(now + 60 * 60 * 1000),
+      pickupEnd: new Date(now + 2 * 60 * 60 * 1000),
+      status: 'AVAILABLE',
+    };
+    const reservation = {
+      id: 'reservation-1',
+      listingId: listing.id,
+      recipientId: 'recipient-1',
+      quantityClaimed: 2,
+      pickupCode: 'ABC123',
+      status: 'RESERVED',
+    };
+
+    prisma.user.findUnique
+      .mockResolvedValueOnce({ id: 'donor-1', role: 'DONOR' })
+      .mockResolvedValueOnce({ id: 'recipient-1', role: 'RECIPIENT' });
+    prisma.surplusListing.create.mockResolvedValue(listing);
+    prisma.surplusListing.findUnique.mockResolvedValue(listing);
+    prisma.surplusListing.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    prisma.reservation.create.mockResolvedValue(reservation);
+    prisma.reservation.findUnique.mockResolvedValue({
+      ...reservation,
+      listing,
+    });
+    prisma.reservation.update.mockResolvedValue({
+      ...reservation,
+      status: 'PICKED_UP',
+      completedAt: new Date(),
+    });
+    prisma.impactLog.create.mockResolvedValue({
+      id: 'impact-1',
+      listingId: listing.id,
+      reservationId: reservation.id,
+      estimatedKgSaved: 1,
+      estimatedMealsEquiv: 4,
+    });
+    prisma.impactLog.aggregate.mockResolvedValue({
+      _count: { _all: 1 },
+      _sum: { estimatedKgSaved: 1, estimatedMealsEquiv: 4 },
+    });
+
+    const createdListing = await request(app.getHttpServer())
+      .post('/listings')
+      .send({
+        donorId: 'donor-1',
+        title: listing.title,
+        description: listing.description,
+        category: listing.category,
+        totalQuantity: listing.totalQuantity,
+        unit: listing.unit,
+        expiresAt: listing.expiresAt.toISOString(),
+        pickupStart: listing.pickupStart.toISOString(),
+        pickupEnd: listing.pickupEnd.toISOString(),
+      })
+      .expect(201);
+    expect(createdListing.body.id).toBe(listing.id);
+
+    await request(app.getHttpServer())
+      .post('/reservations')
+      .send({ listingId: listing.id, recipientId: 'recipient-1', quantity: 2 })
+      .expect(201)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ id: reservation.id, pickupCode: 'ABC123' });
+      });
+
+    await request(app.getHttpServer())
+      .patch(`/reservations/${reservation.id}/complete`)
+      .send({ pickupCode: reservation.pickupCode })
+      .expect(200)
+      .expect(({ body }) => expect(body.status).toBe('PICKED_UP'));
+
+    await request(app.getHttpServer())
+      .get('/impact-logs/summary')
+      .expect(200)
+      .expect({
+        completedPickups: 1,
+        estimatedKgSaved: 1,
+        estimatedMealsEquiv: 4,
+      });
+    expect(prisma.impactLog.create).toHaveBeenCalledWith({
+      data: {
+        listingId: listing.id,
+        reservationId: reservation.id,
+        estimatedMealsEquiv: 4,
+        estimatedKgSaved: 1,
+      },
+    });
+  });
+
+  it('rejects a reservation when available stock is insufficient', () => {
+    const listing = {
+      id: 'listing-1',
+      status: 'AVAILABLE',
+      remainingQuantity: 1,
+      unit: 'kg',
+      pickupEnd: new Date(Date.now() + 60_000),
+      expiresAt: new Date(Date.now() + 120_000),
+    };
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1' });
+    prisma.surplusListing.findUnique.mockResolvedValue(listing);
+    prisma.surplusListing.updateMany.mockResolvedValue({ count: 0 });
+
+    return request(app.getHttpServer())
+      .post('/reservations')
+      .send({ listingId: 'listing-1', recipientId: 'recipient-1', quantity: 2 })
+      .expect(400)
+      .expect(({ body }) => {
+        expect(body.message).toContain('Only 1 kg remaining');
+      });
+  });
+
+  it('rejects a validly formatted but incorrect pickup code', () => {
+    prisma.reservation.findUnique.mockResolvedValue({
+      id: 'reservation-1',
+      pickupCode: 'ABC123',
+      status: 'RESERVED',
+    });
+
+    return request(app.getHttpServer())
+      .patch('/reservations/reservation-1/complete')
+      .send({ pickupCode: 'FFFFFF' })
       .expect(400);
   });
 

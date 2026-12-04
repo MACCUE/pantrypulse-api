@@ -2,36 +2,40 @@
 
 ## Current status
 
-The application builds locally, but no production frontend or API URL is assumed here until Azure resources are provisioned and the deployment is verified.
+The API and frontend have been built and tested locally. Production hosting has not been configured, so there are no live URLs to report yet. The steps below apply to any host that supports a Node.js service, PostgreSQL, and static-site hosting.
 
-## API deployment to Azure App Service
+## Deploy the API
 
-1. Create a PostgreSQL server or managed PostgreSQL database.
-2. Create an App Service for Node.js 20+.
-3. Configure these App Service application settings:
+1. Provision a PostgreSQL database and a Node.js 20+ application service with the repository as its source.
+2. Set the API service's working directory to the repository root.
+3. Configure these environment variables in the host:
 
    ```text
    DATABASE_URL=<production-postgresql-url>
    CORS_ORIGINS=<exact-deployed-frontend-origin>
-   PORT=8080
+   PORT=<port-provided-by-host>
    OBSERVE_APP_KEY=<optional>
    OBSERVE_APP_SECRET=<optional>
    ```
 
-4. Set the App Service startup command:
+4. Configure the API build command:
 
    ```bash
-   npm install && npx prisma generate && npm run build && npm run start:prod
+   npm install && npx prisma generate && npm run build
    ```
 
-5. Deploy the `pantrypulse-api` directory.
-6. Verify `https://<api-host>/health` returns:
+5. Configure the start command as:
+
+   ```bash
+   npm run start:prod
+   ```
+
+   `start:prod` runs `prisma migrate deploy` before starting the compiled API.
+6. Deploy and verify `https://<api-host>/health` returns:
 
    ```json
    {"status":"ok","service":"pantrypulse-api"}
    ```
-
-The `start:prod` script runs `prisma migrate deploy` before starting the compiled API.
 
 ## Frontend deployment
 
@@ -44,11 +48,11 @@ The `start:prod` script runs `prisma migrate deploy` before starting the compile
    npm run build
    ```
 
-3. Deploy `client/dist` to Azure Static Web Apps or another static host.
-4. Configure the SPA fallback to `index.html`.
+3. Configure a static-site host to use `client` as its project/root directory, `npm run build` as its build command, and `dist` as its publish directory.
+4. Configure the SPA fallback/rewrite to serve `index.html`.
 5. Verify:
-   - `/` renders the PantryPulse dashboard
-   - `/health` is reachable through the API
+   - The deployed root URL renders the PantryPulse dashboard
+   - The API `/health` endpoint responds successfully
    - Listings and impact totals load
    - Reservation and pickup completion calls succeed
 
@@ -64,7 +68,7 @@ Do not use a trailing slash in origin values.
 
 ## Database migrations
 
-Run migrations using the production `DATABASE_URL`:
+If migrations need to be run separately, use the production `DATABASE_URL`:
 
 ```bash
 npx prisma migrate deploy
@@ -81,7 +85,7 @@ npx prisma migrate deploy
 - [ ] Reservation decrements stock
 - [ ] Pickup completion creates impact data
 - [ ] Impact summary updates
-- [ ] Screenshots are captured and linked in the README
+- [ ] Screenshots of the deployed app are captured and linked in the README
 
 ## Common issues
 
