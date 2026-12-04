@@ -32,7 +32,7 @@ function listingArtwork(listing) {
   if (/\b(flour|baking)\b/.test(food)) return '/grain-flour.jpg';
   if (/\b(oil|sunflower)\b/.test(food)) return '/cooking-oil.jpg';
   if (/\b(cereal|cereals)\b/.test(food)) return '/grocery-assortment.jpg';
-  if (/\b(bean|beans|lentil|lentils|legume|legumes|pulse|pulses|pea|peas|chickpea|chickpeas|rice|maize|corn|grain|grains)\b/.test(food)) {
+  if (/\b(bean|beans|lentil|lentils|legume|legumes|pulse|pulses|pea|peas|chickpea|chickpeas|rice|maize|corn|grain|grains|millet|millets|milet|milets|sorghum|oat|oats|wheat|barley)\b/.test(food)) {
     return '/beans-legumes.jpg';
   }
   if (/\b(fruit|fruits|apple|apples|banana|bananas|orange|oranges|mango|mangoes|vegetable|vegetables|produce)\b/.test(food)) {
