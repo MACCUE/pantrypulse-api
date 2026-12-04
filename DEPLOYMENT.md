@@ -2,7 +2,15 @@
 
 ## Current status
 
-The API and frontend have been built and tested locally. Production hosting has not been configured, so there are no live URLs to report yet. The steps below apply to any host that supports a Node.js service, PostgreSQL, and static-site hosting.
+The production frontend and API are deployed on Render, with PostgreSQL hosted by Neon. The deployment uses free tiers and may sleep when inactive.
+
+- Frontend: https://pantrypulse-web.onrender.com
+- API: https://pantrypulse-api-29co.onrender.com
+- Health: https://pantrypulse-api-29co.onrender.com/health
+
+The deployed health, listings, and impact-summary endpoints returned HTTP 200, and a CORS preflight from the frontend origin was allowed. At verification time, listings and impact totals were empty/zero; no fabricated production pickup data was added. The existing dashboard screenshot is in `docs/screenshots/pantrypulse-dashboard.png`; capture a live workflow screenshot after adding genuine demonstration data if required for submission.
+
+The steps below apply to any host that supports a Node.js service, PostgreSQL, and static-site hosting.
 
 ## Deploy the API
 
@@ -76,11 +84,11 @@ npx prisma migrate deploy
 
 ## Verification checklist
 
-- [ ] API health endpoint returns HTTP 200
-- [ ] `DATABASE_URL` connects successfully
-- [ ] Prisma migrations complete
+- [x] API health endpoint returns HTTP 200
+- [x] `DATABASE_URL` connects successfully
+- [x] Prisma migrations complete
 - [ ] Frontend loads and calls the deployed API
-- [ ] CORS permits the frontend origin
+- [x] CORS permits the frontend origin
 - [ ] Listing creation succeeds
 - [ ] Reservation decrements stock
 - [ ] Pickup completion creates impact data

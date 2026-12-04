@@ -148,16 +148,19 @@ PantryPulse supports **UN Sustainable Development Goal 2: Zero Hunger** by reduc
 
 ## Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for provider-neutral API and static-site deployment instructions.
+The live PantryPulse app is available at [pantrypulse-web.onrender.com](https://pantrypulse-web.onrender.com). The API is hosted at [pantrypulse-api-29co.onrender.com](https://pantrypulse-api-29co.onrender.com), with its [health endpoint](https://pantrypulse-api-29co.onrender.com/health).
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for verified production endpoints and provider-neutral deployment instructions. The free hosting plan may sleep when inactive, so the first request can take longer while the services wake.
 
 ## Screenshots
 
 ![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
 
-Additional submission screenshots should show listing publication, reservation/pickup-code flow, and the completed-pickup impact update.
+The dashboard screenshot above shows the app interface. For a submission walkthrough, capture the live app showing listing publication, reservation/pickup-code flow, and the completed-pickup impact update.
 
 ## Live URLs
 
 - Repository: https://github.com/MACCUE/pantrypulse-api
-- Deployed frontend: not deployed yet
-- Deployed API: not deployed yet
+- Deployed frontend: https://pantrypulse-web.onrender.com
+- Deployed API: https://pantrypulse-api-29co.onrender.com
+- API health: https://pantrypulse-api-29co.onrender.com/health
