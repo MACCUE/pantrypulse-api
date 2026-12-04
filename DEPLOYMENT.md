@@ -10,6 +10,8 @@ The production frontend and API are deployed on Render, with PostgreSQL hosted b
 
 The deployed health, listings, and impact-summary endpoints returned HTTP 200, and requests from the frontend origin were allowed by CORS. A clearly labeled demo donor, recipient, and produce listing were created with reserved `.invalid` email addresses; the one-unit listing was reserved and completed. The API now reports one completed demo pickup, 0.5 kg saved, and 2 meals equivalent. These are demonstration metrics, not real community impact. The listing is claimed with no quantity remaining. The existing dashboard screenshot is in `docs/screenshots/pantrypulse-dashboard.png`; a live workflow screenshot is still needed if required for submission.
 
+The web UI now creates donor or recipient profiles and uses API-generated IDs automatically. Profiles are browser-local and do not have password sign-in or verified email; this is profile registration, not production authentication.
+
 ![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
 
 The steps below apply to any host that supports a Node.js service, PostgreSQL, and static-site hosting.

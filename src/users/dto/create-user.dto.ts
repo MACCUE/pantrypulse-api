@@ -1,4 +1,4 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 
 export enum UserRole {
   DONOR = 'DONOR',
@@ -15,7 +15,7 @@ export class CreateUserDto {
   @IsEmail()
   email: string;
 
-  @IsEnum(UserRole)
+  @IsIn([UserRole.DONOR, UserRole.RECIPIENT])
   role: UserRole;
 
   @IsString()

@@ -12,6 +12,8 @@ button, input { font: inherit; }
   height: 72px; display: flex; align-items: center; justify-content: space-between;
   max-width: 1180px; margin: 0 auto; padding: 0 24px;
 }
+.nav-actions { flex-wrap: wrap; justify-content: flex-end; }
+.profile-summary { max-width: 1180px; margin: 0 auto; padding: 0 24px 12px; color: #687a73; font-size: 13px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #15352b; text-decoration: none; font-weight: 800; font-size: 20px; }
 .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #0b6b52; color: white; }
 .outline-button { border: 1px solid #a9b9b2; background: white; color: #15352b; border-radius: 10px; padding: 9px 16px; cursor: pointer; }
@@ -64,7 +66,10 @@ h1 { max-width: 680px; margin: 10px 0 16px; font-size: clamp(44px, 7vw, 76px); l
 .modal.wide { width: min(680px, 100%); }
 .modal h2 { margin: 0 0 4px; }
 .modal label { display: grid; gap: 7px; color: #587066; font-size: 13px; font-weight: 700; }
-.modal input, .modal textarea { width: 100%; border: 1px solid #d9e2de; border-radius: 10px; padding: 11px 12px; color: #15352b; }
+.modal input, .modal textarea, .modal select { width: 100%; border: 1px solid #d9e2de; border-radius: 10px; padding: 11px 12px; color: #15352b; background: white; }
+.profile-note, .form-error { margin: 0; font-size: 12px; line-height: 1.5; }
+.profile-note { color: #687a73; }
+.form-error { color: #a43b34; }
 .modal-actions { justify-content: flex-end; margin-top: 6px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-grid .full { grid-column: 1 / -1; }
@@ -85,7 +90,9 @@ h1 { max-width: 680px; margin: 10px 0 16px; font-size: clamp(44px, 7vw, 76px); l
   .pickup-form .primary-button { width: 100%; grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
-  .nav { height: 64px; }
+  .nav { height: auto; min-height: 64px; flex-wrap: wrap; gap: 12px; padding-block: 12px; }
+  .nav-actions { width: 100%; justify-content: flex-start; }
+  .profile-summary { padding-top: 4px; }
   .hero { min-height: auto; }
   h1 { font-size: 48px; }
   .section-heading { align-items: stretch; flex-direction: column; }

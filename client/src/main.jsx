@@ -3,6 +3,28 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+const PROFILE_STORAGE_KEYS = {
+  DONOR: 'pantrypulse.donor-profile',
+  RECIPIENT: 'pantrypulse.recipient-profile',
+};
+
+function readProfile(role) {
+  const key = PROFILE_STORAGE_KEYS[role];
+  const value = localStorage.getItem(key);
+  if (!value) return null;
+
+  try {
+    const profile = JSON.parse(value);
+    if (profile?.role === role && typeof profile.id === 'string' && typeof profile.name === 'string') {
+      return profile;
+    }
+  } catch (err) {
+    console.error(`Could not read the saved ${role.toLowerCase()} profile`, err);
+  }
+
+  localStorage.removeItem(key);
+  return null;
+}
 
 function listingArtwork(listing) {
   const category = (listing.category || '').toLowerCase();
@@ -19,6 +41,15 @@ function App() {
   const [error, setError] = useState('');
   const [showReserve, setShowReserve] = useState(null);
   const [showPublish, setShowPublish] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [profileRole, setProfileRole] = useState('DONOR');
+  const [profileAction, setProfileAction] = useState(null);
+  const [profileError, setProfileError] = useState('');
+  const [pendingListing, setPendingListing] = useState(null);
+  const [profiles, setProfiles] = useState(() => ({
+    DONOR: readProfile('DONOR'),
+    RECIPIENT: readProfile('RECIPIENT'),
+  }));
   const [reservations, setReservations] = useState([]);
   const [actionMessage, setActionMessage] = useState('');
 
@@ -58,6 +89,72 @@ function App() {
     );
   }, [listings, query]);
 
+  function startProfileSetup(role, action = null, listing = null) {
+    setProfileRole(role);
+    setProfileAction(action);
+    setPendingListing(listing);
+    setProfileError('');
+    setShowProfile(true);
+  }
+
+  function closeProfileSetup() {
+    setShowProfile(false);
+    setProfileAction(null);
+    setPendingListing(null);
+    setProfileError('');
+  }
+
+  function openPublish() {
+    if (!profiles.DONOR) {
+      startProfileSetup('DONOR', 'publish');
+      return;
+    }
+    setShowPublish(true);
+  }
+
+  function openReservation(listing) {
+    if (!profiles.RECIPIENT) {
+      startProfileSetup('RECIPIENT', 'reserve', listing);
+      return;
+    }
+    setShowReserve(listing);
+  }
+
+  async function registerProfile(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setProfileError('');
+    try {
+      const response = await fetch(`${API_URL}/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.get('name'),
+          email: form.get('email'),
+          role: profileRole,
+          location: form.get('location') || undefined,
+        }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || 'Could not create profile');
+
+      const profile = { id: body.id, name: body.name, role: body.role };
+      localStorage.setItem(PROFILE_STORAGE_KEYS[profileRole], JSON.stringify(profile));
+      setProfiles((current) => ({ ...current, [profileRole]: profile }));
+      setShowProfile(false);
+      setActionMessage(`${profileRole === 'DONOR' ? 'Donor' : 'Recipient'} profile created on this device.`);
+
+      if (profileAction === 'publish' && profileRole === 'DONOR') setShowPublish(true);
+      if (profileAction === 'reserve' && profileRole === 'RECIPIENT' && pendingListing) {
+        setShowReserve(pendingListing);
+      }
+      setProfileAction(null);
+      setPendingListing(null);
+    } catch (err) {
+      setProfileError(err.message || 'Could not create profile');
+    }
+  }
+
   async function reserveListing(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -68,7 +165,7 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           listingId: showReserve.id,
-          recipientId: form.get('recipientId'),
+          recipientId: profiles.RECIPIENT.id,
           quantity: Number(form.get('quantity')),
         }),
       });
@@ -91,7 +188,7 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          donorId: form.get('donorId'),
+          donorId: profiles.DONOR.id,
           title: form.get('title'),
           description: form.get('description'),
           category: form.get('category'),
@@ -142,10 +239,14 @@ function App() {
           <span>PantryPulse</span>
         </a>
         <div className="nav-actions">
-          <button className="outline-button" type="button" onClick={() => setShowPublish(true)}>Publish food</button>
+          <button className="outline-button" type="button" onClick={() => startProfileSetup('DONOR')}>Create profile</button>
+          <button className="outline-button" type="button" onClick={openPublish}>Publish food</button>
           <button className="outline-button" type="button" onClick={loadData}>Refresh</button>
         </div>
       </nav>
+      <div className="profile-summary">
+        Donor: {profiles.DONOR?.name || 'not set'} · Recipient: {profiles.RECIPIENT?.name || 'not set'}
+      </div>
 
       <section className="hero">
         <div className="hero-copy-block">
@@ -209,7 +310,7 @@ function App() {
                 <div><dt>Pickup until</dt><dd>{new Date(listing.pickupEnd).toLocaleString()}</dd></div>
               </dl>
               {listing.status === 'AVAILABLE' && listing.remainingQuantity > 0 && (
-                <button className="reserve-button" type="button" onClick={() => setShowReserve(listing)}>
+                <button className="reserve-button" type="button" onClick={() => openReservation(listing)}>
                   Reserve food
                 </button>
               )}
@@ -259,7 +360,7 @@ function App() {
           <form className="modal" onSubmit={reserveListing} onMouseDown={(event) => event.stopPropagation()}>
             <p className="eyebrow">Reserve</p>
             <h2>{showReserve.title}</h2>
-            <label>Recipient user ID<input name="recipientId" required /></label>
+            <p>Reserving as {profiles.RECIPIENT.name}.</p>
             <label>Quantity<input name="quantity" type="number" min="1" max={showReserve.remainingQuantity} required /></label>
             <div className="modal-actions">
               <button className="outline-button" type="button" onClick={() => setShowReserve(null)}>Cancel</button>
@@ -274,8 +375,8 @@ function App() {
           <form className="modal wide" onSubmit={publishListing} onMouseDown={(event) => event.stopPropagation()}>
             <p className="eyebrow">Share surplus</p>
             <h2>Publish a food listing</h2>
+            <p>Publishing as {profiles.DONOR.name}.</p>
             <div className="form-grid">
-              <label>Donor user ID<input name="donorId" required /></label>
               <label>Title<input name="title" minLength="2" required /></label>
               <label>Category<input name="category" required /></label>
               <label>Quantity<input name="quantity" type="number" min="1" required /></label>
@@ -288,6 +389,35 @@ function App() {
             <div className="modal-actions">
               <button className="outline-button" type="button" onClick={() => setShowPublish(false)}>Cancel</button>
               <button className="primary-button" type="submit">Publish listing</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showProfile && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={closeProfileSetup}>
+          <form className="modal" onSubmit={registerProfile} onMouseDown={(event) => event.stopPropagation()}>
+            <p className="eyebrow">Get started</p>
+            <h2>Create a PantryPulse profile</h2>
+            <label>
+              Profile type
+              <select
+                value={profileRole}
+                onChange={(event) => setProfileRole(event.target.value)}
+                disabled={Boolean(profileAction)}
+              >
+                <option value="DONOR">Donor</option>
+                <option value="RECIPIENT">Recipient</option>
+              </select>
+            </label>
+            <label>Name<input name="name" minLength="2" required /></label>
+            <label>Email<input name="email" type="email" required /></label>
+            <label>Location (optional)<input name="location" /></label>
+            <p className="profile-note">Your profile is saved in this browser. Email is not verified and sign-in is not enabled yet.</p>
+            {profileError && <p className="form-error" role="alert">{profileError}</p>}
+            <div className="modal-actions">
+              <button className="outline-button" type="button" onClick={closeProfileSetup}>Cancel</button>
+              <button className="primary-button" type="submit">Create profile</button>
             </div>
           </form>
         </div>

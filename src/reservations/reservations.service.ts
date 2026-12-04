@@ -19,12 +19,16 @@ export class ReservationsService {
   async create(dto: CreateReservationDto) {
     const recipient = await this.prisma.user.findUnique({
       where: { id: dto.recipientId },
+      select: { id: true, role: true },
     });
 
     if (!recipient) {
       throw new NotFoundException(
         `Recipient user with id ${dto.recipientId} not found`,
       );
+    }
+    if (recipient.role !== 'RECIPIENT') {
+      throw new BadRequestException('Only recipient users can reserve listings');
     }
 
     return this.prisma.$transaction(async (tx) => {

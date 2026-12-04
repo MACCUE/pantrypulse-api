@@ -9,7 +9,10 @@ import { PrismaService } from './../src/prisma/prisma.service';
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: {
-    user: { findUnique: ReturnType<typeof vi.fn> };
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+      create: ReturnType<typeof vi.fn>;
+    };
     surplusListing: {
       create: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
@@ -29,7 +32,7 @@ describe('AppController (e2e)', () => {
 
   beforeEach(async () => {
     prisma = {
-      user: { findUnique: vi.fn() },
+      user: { findUnique: vi.fn(), create: vi.fn() },
       surplusListing: {
         create: vi.fn(),
         findUnique: vi.fn(),
@@ -75,6 +78,32 @@ describe('AppController (e2e)', () => {
       .get('/health')
       .expect(200)
       .expect({ status: 'ok', service: 'pantrypulse-api' });
+  });
+
+  it('creates a donor profile without returning password data', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockResolvedValue({
+      id: 'donor-1',
+      name: 'Pantry Donor',
+      role: 'DONOR',
+      location: null,
+      createdAt: new Date('2026-12-04T00:00:00.000Z'),
+    });
+
+    const response = await request(app.getHttpServer())
+      .post('/users')
+      .send({ name: 'Pantry Donor', email: 'donor@example.invalid', role: 'DONOR' })
+      .expect(201);
+
+    expect(response.body).toMatchObject({ id: 'donor-1', role: 'DONOR' });
+    expect(response.body).not.toHaveProperty('passwordHash');
+  });
+
+  it('does not allow public profile registration with the ADMIN role', () => {
+    return request(app.getHttpServer())
+      .post('/users')
+      .send({ name: 'Public Admin', email: 'admin@example.invalid', role: 'ADMIN' })
+      .expect(400);
   });
 
   it('rejects a reservation with a non-positive quantity', () => {
@@ -203,7 +232,7 @@ describe('AppController (e2e)', () => {
       pickupEnd: new Date(Date.now() + 60_000),
       expiresAt: new Date(Date.now() + 120_000),
     };
-    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1', role: 'RECIPIENT' });
     prisma.surplusListing.findUnique.mockResolvedValue(listing);
     prisma.surplusListing.updateMany.mockResolvedValue({ count: 0 });
 

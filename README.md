@@ -4,7 +4,7 @@ PantryPulse is a full-stack food-surplus sharing platform aligned with **UN SDG 
 
 ## Features
 
-- Donor and recipient profiles with role validation
+- Donor and recipient profile setup in the web UI, with server-generated IDs and role validation
 - Searchable surplus-food listings with expiry and pickup-window rules
 - Quantity reservations with generated pickup codes
 - Atomic stock decrementing to prevent over-reservation
@@ -12,6 +12,8 @@ PantryPulse is a full-stack food-surplus sharing platform aligned with **UN SDG 
 - Live dashboard totals for kilograms saved, meals equivalent, and completed pickups
 - Responsive React UI for publishing, reserving, and completing pickups
 - Health endpoint, CORS configuration, validation, and NestJS Observe instrumentation
+
+Profiles are not password-protected or email-verified, and are saved in the current browser. Do not treat them as authenticated accounts.
 
 ## Advanced feature
 
@@ -107,7 +109,7 @@ cd client
 npm run build
 ```
 
-The unit suite covers listing validation, reservation stock races, pickup completion, impact logging, and users. The e2e suite verifies health, the root response, validation of reservation quantities and pickup codes.
+The unit suite covers listing validation, reservation stock races, pickup completion, impact logging, and profile creation. The e2e suite verifies health, profile registration, the root response, and validation of reservation quantities and pickup codes.
 
 ## API
 
@@ -116,13 +118,26 @@ The unit suite covers listing validation, reservation stock races, pickup comple
 | GET | `/` | API status message |
 | GET | `/health` | Health check |
 | GET | `/users` | List users |
-| POST | `/users` | Create a user |
+| POST | `/users` | Register a donor or recipient profile and receive its generated ID |
 | GET | `/listings` | Browse listings |
 | POST | `/listings` | Publish surplus food |
 | GET | `/reservations` | List reservations |
 | POST | `/reservations` | Reserve a quantity |
 | PATCH | `/reservations/:id/complete` | Complete a pickup |
 | GET | `/impact-logs/summary` | SDG impact totals |
+
+Example donor profile registration:
+
+```json
+{
+  "name": "Community Donor",
+  "email": "donor@example.invalid",
+  "role": "DONOR",
+  "location": "Community pantry"
+}
+```
+
+The frontend creates and stores the generated profile ID for listing and reservation requests, so users do not need to guess or enter an ID.
 
 Example reservation:
 

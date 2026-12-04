@@ -50,7 +50,7 @@ describe('ReservationsService', () => {
   });
 
   it('reserves available stock with a conditional atomic decrement', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1', role: 'RECIPIENT' });
     tx.surplusListing.findUnique.mockResolvedValue({
       id: 'listing-1', status: 'AVAILABLE', remainingQuantity: 6, unit: 'kg',
       pickupEnd: new Date(Date.now() + 60_000), expiresAt: new Date(Date.now() + 120_000),
@@ -69,7 +69,7 @@ describe('ReservationsService', () => {
   });
 
   it('rejects a claim when the conditional stock decrement loses a race', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1' });
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1', role: 'RECIPIENT' });
     tx.surplusListing.findUnique
       .mockResolvedValueOnce({
         id: 'listing-1', status: 'AVAILABLE', remainingQuantity: 2, unit: 'kg',
@@ -123,6 +123,15 @@ describe('ReservationsService', () => {
     tx.reservation.findUnique.mockResolvedValue(null);
 
     await expect(service.complete('missing', 'ABC123')).rejects.toThrow(NotFoundException);
+  });
+
+  it('rejects a donor trying to reserve a listing', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'donor-1', role: 'DONOR' });
+
+    await expect(
+      service.create({ listingId: 'listing-1', recipientId: 'donor-1', quantity: 1 }),
+    ).rejects.toThrow('Only recipient users can reserve listings');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('throws BadRequestException if pickup code is invalid', async () => {

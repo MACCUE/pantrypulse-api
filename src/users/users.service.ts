@@ -19,9 +19,15 @@ export class UsersService {
       data: {
         name: dto.name,
         email: dto.email,
-        passwordHash: 'temp-password-hash',
         role: dto.role as UserRole,
         location: dto.location ?? null,
+      },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        location: true,
+        createdAt: true,
       },
     });
   }
