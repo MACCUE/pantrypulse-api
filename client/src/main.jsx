@@ -7,7 +7,7 @@ const PROFILE_STORAGE_KEYS = {
   DONOR: 'pantrypulse.donor-profile',
   RECIPIENT: 'pantrypulse.recipient-profile',
 };
-const HERO_TITLE = 'Turn surplus food into shared meals.';
+const HERO_TITLE = 'Good food is better shared.';
 const HERO_TITLE_WORDS = HERO_TITLE.split(' ');
 const HERO_TITLE_WORD_OFFSETS = HERO_TITLE_WORDS.map((_, wordIndex) =>
   HERO_TITLE_WORDS.slice(0, wordIndex).reduce((offset, word) => offset + word.length + 1, 0),
@@ -292,7 +292,7 @@ function App() {
             {HERO_TITLE_WORDS.map((word, wordIndex) => (
               <React.Fragment key={word}>
                 {wordIndex > 0 && ' '}
-                <span className="hero-word" aria-hidden="true">
+                <span className={`hero-word${word === 'better' ? ' hero-word-accent' : ''}`} aria-hidden="true">
                   {Array.from(word).map((character, characterIndex) => (
                     <span
                       className="hero-letter"
@@ -309,7 +309,7 @@ function App() {
             ))}
           </h1>
           <p className="hero-copy">
-            Discover available community food, reserve what you need, and track the impact of every completed pickup.
+            Have a little extra? Share it with your community. Need a little help? See what's available.
           </p>
         </div>
         <div className="hero-visual" aria-label="Illustration of community food sharing">
