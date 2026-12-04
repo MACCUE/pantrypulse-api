@@ -6,7 +6,6 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-  "prestart:prod": "node scripts/resolve-failed-profile-migration.js",
   "build": "npx prisma generate && nest build",
   "deploy": "nest deploy",
   "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
