@@ -164,3 +164,5 @@ The dashboard screenshot above shows the app interface. For a submission walkthr
 - Deployed frontend: https://pantrypulse-web.onrender.com
 - Deployed API: https://pantrypulse-api-29co.onrender.com
 - API health: https://pantrypulse-api-29co.onrender.com/health
+
+The live database currently contains clearly labeled demo users and a completed demo pickup for coursework verification. The displayed impact totals (1 pickup, 0.5 kg saved, 2 meals equivalent) are demonstration data, not real community impact.

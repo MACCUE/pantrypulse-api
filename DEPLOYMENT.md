@@ -8,7 +8,7 @@ The production frontend and API are deployed on Render, with PostgreSQL hosted b
 - API: https://pantrypulse-api-29co.onrender.com
 - Health: https://pantrypulse-api-29co.onrender.com/health
 
-The deployed health, listings, and impact-summary endpoints returned HTTP 200, and a CORS preflight from the frontend origin was allowed. At verification time, listings and impact totals were empty/zero; no fabricated production pickup data was added. The existing dashboard screenshot is in `docs/screenshots/pantrypulse-dashboard.png`; capture a live workflow screenshot after adding genuine demonstration data if required for submission.
+The deployed health, listings, and impact-summary endpoints returned HTTP 200, and requests from the frontend origin were allowed by CORS. A clearly labeled demo donor, recipient, and produce listing were created with reserved `.invalid` email addresses; the one-unit listing was reserved and completed. The API now reports one completed demo pickup, 0.5 kg saved, and 2 meals equivalent. These are demonstration metrics, not real community impact. The listing is claimed with no quantity remaining. The existing dashboard screenshot is in `docs/screenshots/pantrypulse-dashboard.png`; a live workflow screenshot is still needed if required for submission.
 
 ![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
 
@@ -91,10 +91,10 @@ npx prisma migrate deploy
 - [x] Prisma migrations complete
 - [ ] Frontend loads and calls the deployed API
 - [x] CORS permits the frontend origin
-- [ ] Listing creation succeeds
-- [ ] Reservation decrements stock
-- [ ] Pickup completion creates impact data
-- [ ] Impact summary updates
+- [x] Listing creation succeeds
+- [x] Reservation decrements stock
+- [x] Pickup completion creates impact data
+- [x] Impact summary updates
 - [ ] Screenshots of the deployed app are captured and linked in the README
 
 ## Common issues
