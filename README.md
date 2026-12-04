@@ -109,7 +109,7 @@ cd client
 npm run build
 ```
 
-The unit suite covers listing validation, reservation stock races, pickup completion, impact logging, and profile creation. The e2e suite verifies health, profile registration, the root response, and validation of reservation quantities and pickup codes.
+The unit suite covers listing validation, reservation stock races, pickup completion, impact logging, and profile creation. The e2e suite registers donor and recipient profiles, uses their generated IDs to publish and reserve a listing, completes pickup and verifies impact, and checks health and input validation.
 
 ## API
 

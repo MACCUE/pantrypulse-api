@@ -120,11 +120,25 @@ describe('AppController (e2e)', () => {
       .expect(400);
   });
 
-  it('creates a listing, reserves stock, completes pickup, and reports impact', async () => {
+  it('uses registered donor and recipient IDs through listing, reservation, and pickup', async () => {
     const now = Date.now();
+    const donorProfile = {
+      id: 'generated-donor-profile',
+      name: 'Pantry Donor',
+      role: 'DONOR',
+      location: null,
+      createdAt: new Date('2026-12-04T00:00:00.000Z'),
+    };
+    const recipientProfile = {
+      id: 'generated-recipient-profile',
+      name: 'Community Recipient',
+      role: 'RECIPIENT',
+      location: null,
+      createdAt: new Date('2026-12-04T00:00:00.000Z'),
+    };
     const listing = {
       id: 'listing-1',
-      donorId: 'donor-1',
+      donorId: donorProfile.id,
       title: 'Seasonal vegetables',
       description: 'Fresh vegetables',
       category: 'produce',
@@ -139,15 +153,20 @@ describe('AppController (e2e)', () => {
     const reservation = {
       id: 'reservation-1',
       listingId: listing.id,
-      recipientId: 'recipient-1',
+      recipientId: recipientProfile.id,
       quantityClaimed: 2,
       pickupCode: 'ABC123',
       status: 'RESERVED',
     };
 
     prisma.user.findUnique
-      .mockResolvedValueOnce({ id: 'donor-1', role: 'DONOR' })
-      .mockResolvedValueOnce({ id: 'recipient-1', role: 'RECIPIENT' });
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(donorProfile)
+      .mockResolvedValueOnce(recipientProfile);
+    prisma.user.create
+      .mockResolvedValueOnce(donorProfile)
+      .mockResolvedValueOnce(recipientProfile);
     prisma.surplusListing.create.mockResolvedValue(listing);
     prisma.surplusListing.findUnique.mockResolvedValue(listing);
     prisma.surplusListing.updateMany
@@ -175,10 +194,26 @@ describe('AppController (e2e)', () => {
       _sum: { estimatedKgSaved: 1, estimatedMealsEquiv: 4 },
     });
 
+    const donorRegistration = await request(app.getHttpServer())
+      .post('/users')
+      .send({ name: donorProfile.name, email: 'donor@example.invalid', role: donorProfile.role })
+      .expect(201);
+    const recipientRegistration = await request(app.getHttpServer())
+      .post('/users')
+      .send({
+        name: recipientProfile.name,
+        email: 'recipient@example.invalid',
+        role: recipientProfile.role,
+      })
+      .expect(201);
+
+    expect(donorRegistration.body.id).toBe(donorProfile.id);
+    expect(recipientRegistration.body.id).toBe(recipientProfile.id);
+
     const createdListing = await request(app.getHttpServer())
       .post('/listings')
       .send({
-        donorId: 'donor-1',
+        donorId: donorRegistration.body.id,
         title: listing.title,
         description: listing.description,
         category: listing.category,
@@ -193,7 +228,7 @@ describe('AppController (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/reservations')
-      .send({ listingId: listing.id, recipientId: 'recipient-1', quantity: 2 })
+      .send({ listingId: listing.id, recipientId: recipientRegistration.body.id, quantity: 2 })
       .expect(201)
       .expect(({ body }) => {
         expect(body).toMatchObject({ id: reservation.id, pickupCode: 'ABC123' });
