@@ -27,9 +27,21 @@ function readProfile(role) {
 }
 
 function listingArtwork(listing) {
-  const category = (listing.category || '').toLowerCase();
-  if (category.includes('fruit') || category.includes('bakery')) return '/food-box.png';
-  if (category.includes('vegetable') || category.includes('produce')) return '/community-basket.png';
+  const food = [listing.title, listing.category, listing.description].filter(Boolean).join(' ').toLowerCase();
+  if (/\b(fish|seafood|tilapia|salmon|sardine)\b/.test(food)) return '/fresh-fish.jpg';
+  if (/\b(flour|baking)\b/.test(food)) return '/grain-flour.jpg';
+  if (/\b(oil|sunflower)\b/.test(food)) return '/cooking-oil.jpg';
+  if (/\b(cereal|cereals)\b/.test(food)) return '/grocery-assortment.jpg';
+  if (/\b(bean|beans|lentil|lentils|legume|legumes|pulse|pulses|pea|peas|chickpea|chickpeas|rice|maize|corn|grain|grains)\b/.test(food)) {
+    return '/beans-legumes.jpg';
+  }
+  if (/\b(fruit|fruits|apple|apples|banana|bananas|orange|oranges|mango|mangoes|vegetable|vegetables|produce)\b/.test(food)) {
+    return '/produce-crates.jpg';
+  }
+  if (/\b(grocery|groceries|meat|dairy|milk|egg|eggs|mixed|assorted|pantry|canned)\b/.test(food)) {
+    return '/grocery-assortment.jpg';
+  }
+  if (/\bbakery\b/.test(food)) return '/food-box.png';
   return '/food-box.png';
 }
 
