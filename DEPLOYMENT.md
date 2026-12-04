@@ -10,6 +10,8 @@ The production frontend and API are deployed on Render, with PostgreSQL hosted b
 
 The deployed health, listings, and impact-summary endpoints returned HTTP 200, and a CORS preflight from the frontend origin was allowed. At verification time, listings and impact totals were empty/zero; no fabricated production pickup data was added. The existing dashboard screenshot is in `docs/screenshots/pantrypulse-dashboard.png`; capture a live workflow screenshot after adding genuine demonstration data if required for submission.
 
+![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
+
 The steps below apply to any host that supports a Node.js service, PostgreSQL, and static-site hosting.
 
 ## Deploy the API
