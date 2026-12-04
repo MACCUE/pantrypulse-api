@@ -7,7 +7,7 @@ const PROFILE_STORAGE_KEYS = {
   DONOR: 'pantrypulse.donor-profile',
   RECIPIENT: 'pantrypulse.recipient-profile',
 };
-const HERO_TITLE_WORDS = ['Turn', 'surplus', 'food', 'into', 'shared', 'meals.'];
+const HERO_TITLE = 'Turn surplus food into shared meals.';
 const BACKGROUND_IMAGES = [
   '/grocery-assortment.jpg',
   '/produce-crates.jpg',
@@ -285,14 +285,22 @@ function App() {
         <div className="hero-copy-block">
           <p className="eyebrow">SDG 2 · Zero Hunger</p>
           <h1>
-            {HERO_TITLE_WORDS.map((word, index) => (
-              <React.Fragment key={word}>
-                {index > 0 && ' '}
-                <span className="hero-word" style={{ animationDelay: `${index * 0.11}s` }}>
-                  {word}
-                </span>
-              </React.Fragment>
-            ))}
+            <span className="sr-only">{HERO_TITLE}</span>
+            <span aria-hidden="true">
+              {Array.from(HERO_TITLE).map((character, index) => (
+                character === ' '
+                  ? ' '
+                  : (
+                    <span
+                      className="hero-letter"
+                      key={index}
+                      style={{ animationDelay: `${index * 0.045}s` }}
+                    >
+                      {character}
+                    </span>
+                  )
+              ))}
+            </span>
           </h1>
           <p className="hero-copy">
             Discover available community food, reserve what you need, and track the impact of every completed pickup.

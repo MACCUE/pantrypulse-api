@@ -25,7 +25,7 @@ main { position: relative; isolation: isolate; min-height: 100vh; }
 @media (prefers-reduced-motion: reduce) {
   .backdrop-image { animation: none; }
   .backdrop-image:first-child { opacity: .12; }
-  .hero-word { animation: none; }
+  .hero-letter { animation: none; }
   *, *::before, *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
@@ -58,11 +58,11 @@ button:disabled { cursor: not-allowed; opacity: .6; }
 }
 .eyebrow { color: #d46b22; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 h1 { max-width: 680px; margin: 10px 0 16px; font-size: clamp(44px, 7vw, 76px); line-height: .98; letter-spacing: -.045em; }
-.hero-word { display: inline-block; animation: hero-word-bounce .72s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes hero-word-bounce {
-  0% { opacity: 0; transform: translateY(16px) scale(.94); }
-  58% { opacity: 1; transform: translateY(-7px) scale(1.02); }
-  78% { transform: translateY(2px) scale(.995); }
+.hero-letter { display: inline-block; animation: hero-letter-bounce .62s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes hero-letter-bounce {
+  0% { opacity: 0; transform: translateY(14px) scale(.78); }
+  55% { opacity: 1; transform: translateY(-8px) scale(1.14); }
+  76% { transform: translateY(2px) scale(.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .hero-copy { max-width: 590px; color: #587066; line-height: 1.7; font-size: 18px; }
