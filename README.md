@@ -171,7 +171,9 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for verified production endpoints and provide
 
 ![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
 
-The dashboard screenshot above shows the app interface. For a submission walkthrough, capture the live app showing listing publication, reservation/pickup-code flow, and the completed-pickup impact update.
+![Live PantryPulse donor profile registration form](docs/screenshots/pantrypulse-profile-registration.png)
+
+The second screenshot was captured from the deployed Render frontend and shows the donor profile setup used before publishing listings. No profile was submitted for the screenshot; profile setup is not authenticated sign-in.
 
 ## Live URLs
 
