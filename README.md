@@ -1,63 +1,71 @@
 # PantryPulse
 
-PantryPulse is a full-stack food-surplus sharing platform aligned with **UN SDG 2: Zero Hunger**. It connects food donors with recipients, provides reservation and pickup workflows, and reports the environmental and meal-impact of completed pickups.
+PantryPulse is a full-stack food-surplus sharing platform aligned with **UN SDG 2: Zero Hunger**. It connects donors with recipients, handles quantity-aware reservations and pickup verification, and automatically reports the environmental and meal impact of completed pickups.
 
 ## Features
 
-- Donor and recipient user profiles with role validation
-- Create, browse, and search surplus-food listings
-- Quantity-aware reservation workflow with pickup codes
-- Atomic stock updates to prevent over-reserving
-- Listing expiry and pickup-window validation
-- Completed-pickup impact logging
-- Impact dashboard for kilograms saved and meals equivalent
-- Responsive React interface
-- OpenAPI-ready REST endpoints and health check
+- Donor and recipient profiles with role validation
+- Searchable surplus-food listings with expiry and pickup-window rules
+- Quantity reservations with generated pickup codes
+- Atomic stock decrementing to prevent over-reservation
+- Pickup completion with automatic impact-log creation
+- Live dashboard totals for kilograms saved, meals equivalent, and completed pickups
+- Responsive React UI for publishing, reserving, and completing pickups
+- Health endpoint, CORS configuration, validation, and NestJS Observe instrumentation
 
 ## Advanced feature
 
-**Live waste-impact dashboard:** every completed reservation automatically calculates estimated kilograms saved and meals equivalent, while the dashboard aggregates completed pickups for a real-time SDG impact view.
+**Live waste-impact dashboard:** completing a reservation creates an impact record. PantryPulse calculates an estimated 0.5 kg saved and 2 meals per claimed quantity unit, then aggregates the completed-pickup totals for the dashboard.
 
 ## Tech stack
 
-- Backend: NestJS, TypeScript
-- Database: PostgreSQL, Prisma ORM
-- Frontend: React, Vite
-- Validation: class-validator / class-transformer
-- Testing: Vitest
-- Observability: NestJS Observe
+| Area | Technology |
+|---|---|
+| API | NestJS 12, TypeScript |
+| Database | PostgreSQL, Prisma 7 |
+| Web | React 19, Vite |
+| Validation | class-validator, class-transformer |
+| Testing | Vitest, Supertest |
+| Observability | NestJS Observe |
 
-## Project structure
+## Architecture
+
+```text
+React client -> NestJS REST API -> Prisma -> PostgreSQL
+                                      |
+                                      +-> ImpactLog records
+```
+
+The API is split into `users`, `listings`, `reservations`, `impact-logs`, and `prisma` modules. Reservation stock changes and impact creation use Prisma transactions or guarded updates so concurrent reservations cannot oversell stock.
+
+## Repository layout
 
 ```text
 pantrypulse-api/
-├── src/
-│   ├── users/
-│   ├── listings/
-│   ├── reservations/
-│   ├── impact-logs/
-│   └── prisma/
-├── prisma/schema.prisma
-├── test/
-client/
-├── src/
-├── package.json
-└── .env.example
+├── src/                 NestJS application modules
+├── prisma/schema.prisma Database schema
+├── test/                Supertest e2e tests
+├── client/              React + Vite frontend
+├── README.md
+├── DEPLOYMENT.md
+└── CONTRIBUTIONS.md
 ```
 
 ## Local setup
 
 ### Prerequisites
 
-- Node.js 20+
-- PostgreSQL 14+
+- Node.js 20 or newer
+- PostgreSQL 14 or newer
 
 ### API
+
+From the repository root:
 
 ```bash
 cd pantrypulse-api
 npm install
-cp .env.example .env
+Copy-Item .env.example .env
 npx prisma generate
 npx prisma migrate deploy
 npm run start:dev
@@ -71,45 +79,86 @@ CORS_ORIGINS=http://localhost:5173
 PORT=3000
 ```
 
+Optional observability variables:
+
+```text
+OBSERVE_APP_KEY=<key>
+OBSERVE_APP_SECRET=<secret>
+```
+
 ### Frontend
 
 ```bash
 cd client
 npm install
-cp .env.example .env
+Copy-Item .env.example .env
 npm run dev
 ```
 
 Set `VITE_API_URL=http://localhost:3000` in `client/.env`.
 
-## Tests
+## Tests and build
 
 ```bash
 cd pantrypulse-api
 npm test
+npm run test:e2e
+npm run build
+cd client
 npm run build
 ```
 
-## API examples
+The unit suite covers listing validation, reservation stock races, pickup completion, impact logging, and users. The e2e suite verifies health, the root response, validation of reservation quantities and pickup codes.
+
+## API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health` | Service health |
+| GET | `/` | API status message |
+| GET | `/health` | Health check |
+| GET | `/users` | List users |
+| POST | `/users` | Create a user |
 | GET | `/listings` | Browse listings |
 | POST | `/listings` | Publish surplus food |
+| GET | `/reservations` | List reservations |
 | POST | `/reservations` | Reserve a quantity |
-| PATCH | `/reservations/:id/complete` | Complete pickup with code |
+| PATCH | `/reservations/:id/complete` | Complete a pickup |
 | GET | `/impact-logs/summary` | SDG impact totals |
+
+Example reservation:
+
+```json
+{
+  "listingId": "<listing-id>",
+  "recipientId": "<recipient-user-id>",
+  "quantity": 2
+}
+```
+
+Example pickup completion:
+
+```json
+{
+  "pickupCode": "ABC123"
+}
+```
+
+## SDG alignment
+
+PantryPulse supports **UN Sustainable Development Goal 2: Zero Hunger** by reducing edible-food waste, connecting surplus food to recipients, and making saved food and estimated meal quantities visible to the community.
 
 ## Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for production instructions and environment configuration.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for Azure and static-host deployment instructions.
 
 ## Screenshots
 
-Add final screenshots of the dashboard, listing flow, reservation flow, and impact summary before submission.
+![PantryPulse dashboard](docs/screenshots/pantrypulse-dashboard.png)
+
+Additional submission screenshots should show listing publication, reservation/pickup-code flow, and the completed-pickup impact update.
 
 ## Live URLs
-Repository: https://github.com/MACCUE/pantrypulse-api
 
-Deployed frontend/API URLs: replace these placeholders after Azure deployment is approved.
+- Repository: https://github.com/MACCUE/pantrypulse-api
+- Deployed frontend: pending Azure deployment
+- Deployed API: pending Azure deployment

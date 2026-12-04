@@ -29,12 +29,14 @@ export class UsersService {
   async findAll() {
     return this.prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
+      select: { id: true, name: true, role: true, location: true, createdAt: true },
     });
   }
 
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
+      select: { id: true, name: true, role: true, location: true, createdAt: true },
     });
 
     if (!user) {

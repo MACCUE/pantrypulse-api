@@ -25,6 +25,12 @@ export class ListingsService {
     if (pickupEnd <= pickupStart) {
       throw new BadRequestException('Pickup end time must be after pickup start time');
     }
+    if (pickupStart <= new Date()) {
+      throw new BadRequestException('Pickup start time must be in the future');
+    }
+    if (expiresAt <= pickupEnd) {
+      throw new BadRequestException('Food expiry must be after the pickup window');
+    }
     if (expiresAt < new Date()) {
       throw new BadRequestException('Expiry time cannot be in the past');
     }

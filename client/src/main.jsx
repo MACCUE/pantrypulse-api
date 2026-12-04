@@ -19,19 +19,24 @@ function App() {
   const [error, setError] = useState('');
   const [showReserve, setShowReserve] = useState(null);
   const [showPublish, setShowPublish] = useState(false);
+  const [reservations, setReservations] = useState([]);
   const [actionMessage, setActionMessage] = useState('');
 
   async function loadData() {
     setLoading(true);
     setError('');
     try {
-      const [listingResponse, summaryResponse] = await Promise.all([
+      const [listingResponse, summaryResponse, reservationResponse] = await Promise.all([
         fetch(`${API_URL}/listings`),
         fetch(`${API_URL}/impact-logs/summary`),
+        fetch(`${API_URL}/reservations`),
       ]);
-      if (!listingResponse.ok || !summaryResponse.ok) throw new Error('The API is unavailable');
+      if (!listingResponse.ok || !summaryResponse.ok || !reservationResponse.ok) {
+        throw new Error('The API is unavailable');
+      }
       setListings(await listingResponse.json());
       setSummary(await summaryResponse.json());
+      setReservations(await reservationResponse.json());
     } catch (err) {
       setError(err.message || 'Could not load PantryPulse data');
     } finally {
@@ -101,6 +106,28 @@ function App() {
       if (!response.ok) throw new Error(body.message || 'Could not publish listing');
       setActionMessage('Listing published successfully.');
       setShowPublish(false);
+      await loadData();
+    } catch (err) {
+      setActionMessage(err.message);
+    }
+  }
+
+  async function completePickup(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setActionMessage('');
+    try {
+      const reservationId = form.get('reservationId');
+      const pickupCode = String(form.get('pickupCode')).trim().toUpperCase();
+      const response = await fetch(`${API_URL}/reservations/${reservationId}/complete`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pickupCode }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || 'Could not complete pickup');
+      setActionMessage('Pickup completed successfully. Impact has been recorded.');
+      event.currentTarget.reset();
       await loadData();
     } catch (err) {
       setActionMessage(err.message);
@@ -189,6 +216,42 @@ function App() {
             </article>
           ))}
         </div>
+
+        <section className="pickup-section" aria-labelledby="pickup-heading">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Pickup desk</p>
+              <h2 id="pickup-heading">Complete a reservation</h2>
+            </div>
+          </div>
+          <form className="pickup-form" onSubmit={completePickup}>
+            <label>
+              Reservation
+              <select name="reservationId" required defaultValue="">
+                <option value="" disabled>Select a reservation</option>
+                {reservations
+                  .filter((reservation) => reservation.status === 'RESERVED')
+                  .map((reservation) => (
+                    <option key={reservation.id} value={reservation.id}>
+                      {reservation.id} - {reservation.quantityClaimed}
+                    </option>
+                  ))}
+              </select>
+              </label>
+              <label>
+                Pickup code
+                <input
+                  name="pickupCode"
+                  minLength="6"
+                  maxLength="6"
+                  pattern="[A-Fa-f0-9]{6}"
+                  placeholder="ABC123"
+                  required
+                />
+              </label>
+            <button className="primary-button" type="submit">Complete pickup</button>
+          </form>
+        </section>
       </section>
 
       {showReserve && (

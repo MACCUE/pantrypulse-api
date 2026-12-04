@@ -46,9 +46,34 @@ export class ReservationsService {
         throw new BadRequestException('The listing has expired');
       }
 
-      if (listing.remainingQuantity < dto.quantity) {
+      // Decrement conditionally in the database. A read-then-write decrement
+      // can oversell when two requests reserve the same last units together.
+      const stockUpdate = await tx.surplusListing.updateMany({
+        where: {
+          id: dto.listingId,
+          status: 'AVAILABLE',
+          remainingQuantity: { gte: dto.quantity },
+          pickupEnd: { gt: new Date() },
+          expiresAt: { gt: new Date() },
+        },
+        data: { remainingQuantity: { decrement: dto.quantity } },
+      });
+
+      if (stockUpdate.count === 0) {
+        const current = await tx.surplusListing.findUnique({
+          where: { id: dto.listingId },
+        });
+        if (!current || current.status !== 'AVAILABLE') {
+          throw new BadRequestException('Listing is no longer available');
+        }
+        if (current.pickupEnd <= new Date()) {
+          throw new BadRequestException('The pickup window has ended');
+        }
+        if (current.expiresAt <= new Date()) {
+          throw new BadRequestException('The listing has expired');
+        }
         throw new BadRequestException(
-          `Only ${listing.remainingQuantity} ${listing.unit} remaining`,
+          `Only ${current.remainingQuantity} ${current.unit} remaining`,
         );
       }
 
@@ -61,12 +86,9 @@ export class ReservationsService {
         },
       });
 
-      await tx.surplusListing.update({
-        where: { id: dto.listingId },
-        data: {
-          remainingQuantity: listing.remainingQuantity - dto.quantity,
-          status: listing.remainingQuantity - dto.quantity === 0 ? 'CLAIMED' : listing.status,
-        },
+      await tx.surplusListing.updateMany({
+        where: { id: dto.listingId, remainingQuantity: 0, status: 'AVAILABLE' },
+        data: { status: 'CLAIMED' },
       });
 
       return reservation;
@@ -108,6 +130,9 @@ async complete(id: string, pickupCode: string) {
 
       if (reservation.status === ReservationStatus.PICKED_UP) {
         throw new BadRequestException('Reservation has already been picked up');
+      }
+      if (reservation.status !== ReservationStatus.RESERVED) {
+        throw new BadRequestException('Only active reservations can be completed');
       }
 
       const updated = await tx.reservation.update({

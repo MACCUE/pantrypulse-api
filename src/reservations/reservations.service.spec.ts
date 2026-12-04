@@ -7,7 +7,12 @@ import { ReservationsService } from './reservations.service';
 describe('ReservationsService', () => {
   let service: ReservationsService;
   let tx: {
+    surplusListing: {
+      findUnique: ReturnType<typeof vi.fn>;
+      updateMany: ReturnType<typeof vi.fn>;
+    };
     reservation: {
+      create: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
     };
@@ -16,12 +21,18 @@ describe('ReservationsService', () => {
     };
   };
   let prisma: {
+    user: { findUnique: ReturnType<typeof vi.fn> };
     $transaction: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     tx = {
+      surplusListing: {
+        findUnique: vi.fn(),
+        updateMany: vi.fn(),
+      },
       reservation: {
+        create: vi.fn(),
         findUnique: vi.fn(),
         update: vi.fn(),
       },
@@ -31,10 +42,48 @@ describe('ReservationsService', () => {
     };
 
     prisma = {
+      user: { findUnique: vi.fn() },
       $transaction: vi.fn((cb: (transactionClient: typeof tx) => unknown) => cb(tx)),
     };
 
     service = new ReservationsService(prisma as unknown as PrismaService);
+  });
+
+  it('reserves available stock with a conditional atomic decrement', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1' });
+    tx.surplusListing.findUnique.mockResolvedValue({
+      id: 'listing-1', status: 'AVAILABLE', remainingQuantity: 6, unit: 'kg',
+      pickupEnd: new Date(Date.now() + 60_000), expiresAt: new Date(Date.now() + 120_000),
+    });
+    tx.surplusListing.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    tx.reservation.create.mockResolvedValue({ id: 'reservation-1', pickupCode: 'ABC123' });
+
+    const result = await service.create({ listingId: 'listing-1', recipientId: 'recipient-1', quantity: 2 });
+
+    expect(result).toMatchObject({ id: 'reservation-1', pickupCode: 'ABC123' });
+    expect(tx.surplusListing.updateMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      where: expect.objectContaining({ remainingQuantity: { gte: 2 }, status: 'AVAILABLE' }),
+      data: { remainingQuantity: { decrement: 2 } },
+    }));
+    expect(tx.reservation.create).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a claim when the conditional stock decrement loses a race', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'recipient-1' });
+    tx.surplusListing.findUnique
+      .mockResolvedValueOnce({
+        id: 'listing-1', status: 'AVAILABLE', remainingQuantity: 2, unit: 'kg',
+        pickupEnd: new Date(Date.now() + 60_000), expiresAt: new Date(Date.now() + 120_000),
+      })
+      .mockResolvedValueOnce({
+        id: 'listing-1', status: 'AVAILABLE', remainingQuantity: 0, unit: 'kg',
+        pickupEnd: new Date(Date.now() + 60_000), expiresAt: new Date(Date.now() + 120_000),
+      });
+    tx.surplusListing.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.create({ listingId: 'listing-1', recipientId: 'recipient-1', quantity: 2 }))
+      .rejects.toThrow('Only 0 kg remaining');
+    expect(tx.reservation.create).not.toHaveBeenCalled();
   });
 
   it('completes a valid reservation and creates an impact log', async () => {
