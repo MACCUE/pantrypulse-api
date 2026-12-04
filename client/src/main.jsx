@@ -7,6 +7,16 @@ const PROFILE_STORAGE_KEYS = {
   DONOR: 'pantrypulse.donor-profile',
   RECIPIENT: 'pantrypulse.recipient-profile',
 };
+const BACKGROUND_IMAGES = [
+  '/grocery-assortment.jpg',
+  '/produce-crates.jpg',
+  '/grain-flour.jpg',
+  '/cooking-oil.jpg',
+  '/beans-legumes.jpg',
+  '/fresh-fish.jpg',
+  '/community-sharing.jpg',
+  '/food-box.png',
+];
 
 function readProfile(role) {
   const key = PROFILE_STORAGE_KEYS[role];
@@ -245,6 +255,15 @@ function App() {
 
   return (
     <main>
+      <div className="backdrop-slideshow" aria-hidden="true">
+        {BACKGROUND_IMAGES.map((image, index) => (
+          <div
+            className="backdrop-image"
+            key={image}
+            style={{ backgroundImage: `url("${image}")`, animationDelay: `${index * -4}s` }}
+          />
+        ))}
+      </div>
       <nav className="nav">
         <a className="brand" href="#" aria-label="PantryPulse home">
           <img className="brand-mark" src="/foodbite-mark.png" alt="FoodBite logo" />
