@@ -235,7 +235,7 @@ function App() {
     <main>
       <nav className="nav">
         <a className="brand" href="#" aria-label="PantryPulse home">
-          <span className="brand-mark">P</span>
+          <img className="brand-mark" src="/foodbite-mark.png" alt="FoodBite logo" />
           <span>PantryPulse</span>
         </a>
         <div className="nav-actions">

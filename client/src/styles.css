@@ -15,7 +15,7 @@ button, input { font: inherit; }
 .nav-actions { flex-wrap: wrap; justify-content: flex-end; }
 .profile-summary { max-width: 1180px; margin: 0 auto; padding: 0 24px 12px; color: #687a73; font-size: 13px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #15352b; text-decoration: none; font-weight: 800; font-size: 20px; }
-.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #0b6b52; color: white; }
+.brand-mark { width: 42px; height: 42px; border-radius: 10px; background: white; object-fit: contain; }
 .outline-button { border: 1px solid #a9b9b2; background: white; color: #15352b; border-radius: 10px; padding: 9px 16px; cursor: pointer; }
 .nav-actions, .modal-actions { display: flex; gap: 10px; }
 .hero {
