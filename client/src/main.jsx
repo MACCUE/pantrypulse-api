@@ -8,6 +8,10 @@ const PROFILE_STORAGE_KEYS = {
   RECIPIENT: 'pantrypulse.recipient-profile',
 };
 const HERO_TITLE = 'Turn surplus food into shared meals.';
+const HERO_TITLE_WORDS = HERO_TITLE.split(' ');
+const HERO_TITLE_WORD_OFFSETS = HERO_TITLE_WORDS.map((_, wordIndex) =>
+  HERO_TITLE_WORDS.slice(0, wordIndex).reduce((offset, word) => offset + word.length + 1, 0),
+);
 const BACKGROUND_IMAGES = [
   '/grocery-assortment.jpg',
   '/produce-crates.jpg',
@@ -284,23 +288,25 @@ function App() {
       <section className="hero">
         <div className="hero-copy-block">
           <p className="eyebrow">SDG 2 · Zero Hunger</p>
-          <h1>
-            <span className="sr-only">{HERO_TITLE}</span>
-            <span aria-hidden="true">
-              {Array.from(HERO_TITLE).map((character, index) => (
-                character === ' '
-                  ? ' '
-                  : (
+          <h1 aria-label={HERO_TITLE}>
+            {HERO_TITLE_WORDS.map((word, wordIndex) => (
+              <React.Fragment key={word}>
+                {wordIndex > 0 && ' '}
+                <span className="hero-word" aria-hidden="true">
+                  {Array.from(word).map((character, characterIndex) => (
                     <span
                       className="hero-letter"
-                      key={index}
-                      style={{ animationDelay: `${index * 0.045}s` }}
+                      key={characterIndex}
+                      style={{
+                        animationDelay: `${(HERO_TITLE_WORD_OFFSETS[wordIndex] + characterIndex) * 0.045}s`,
+                      }}
                     >
                       {character}
                     </span>
-                  )
-              ))}
-            </span>
+                  ))}
+                </span>
+              </React.Fragment>
+            ))}
           </h1>
           <p className="hero-copy">
             Discover available community food, reserve what you need, and track the impact of every completed pickup.
