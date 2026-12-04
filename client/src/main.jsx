@@ -16,6 +16,7 @@ const BACKGROUND_IMAGES = [
   '/fresh-fish.jpg',
   '/community-sharing.jpg',
   '/food-box.png',
+  '/community-pantry-shelves.png',
 ];
 
 function readProfile(role) {
