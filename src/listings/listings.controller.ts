@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { ListingsService } from './listings.service';
 
@@ -19,5 +19,10 @@ export class ListingsController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.listingsService.findOne(id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string, @Query('donorId') donorId: string) {
+    return this.listingsService.remove(id, donorId);
   }
 }

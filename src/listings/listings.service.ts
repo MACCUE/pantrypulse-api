@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateListingDto } from './dto/create-listing.dto';
 
@@ -56,7 +61,30 @@ export class ListingsService {
 
   async findAll() {
     return this.prisma.surplusListing.findMany({
+      where: { status: { not: 'EXPIRED' } },
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async remove(id: string, donorId: string) {
+    if (!donorId) {
+      throw new BadRequestException('Donor id is required to delete a listing');
+    }
+
+    const listing = await this.prisma.surplusListing.findUnique({
+      where: { id },
+    });
+
+    if (!listing || listing.status === 'EXPIRED') {
+      throw new NotFoundException(`Listing with id ${id} not found`);
+    }
+    if (listing.donorId !== donorId) {
+      throw new ForbiddenException('You can only delete your own listings');
+    }
+
+    return this.prisma.surplusListing.update({
+      where: { id },
+      data: { status: 'EXPIRED' },
     });
   }
 
@@ -65,7 +93,7 @@ export class ListingsService {
       where: { id },
     });
 
-    if (!listing) {
+    if (!listing || listing.status === 'EXPIRED') {
       throw new NotFoundException(`Listing with id ${id} not found`);
     }
 

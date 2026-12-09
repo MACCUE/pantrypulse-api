@@ -86,6 +86,7 @@ function App() {
   }));
   const [reservations, setReservations] = useState([]);
   const [actionMessage, setActionMessage] = useState('');
+  const [deletingListingId, setDeletingListingId] = useState(null);
   const minPublishDateTime = toLocalDateTimeValue(new Date());
   const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'your local timezone';
 
@@ -296,6 +297,31 @@ function App() {
     }
   }
 
+  async function removeListing(listing) {
+    if (!profiles.DONOR || deletingListingId) return;
+    const confirmed = window.confirm(
+      `Remove "${listing.title}" from your listings and the public board? Existing reservations and impact history will be kept.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingListingId(listing.id);
+    setActionMessage('');
+    try {
+      const response = await fetch(
+        `${API_URL}/listings/${encodeURIComponent(listing.id)}?donorId=${encodeURIComponent(profiles.DONOR.id)}`,
+        { method: 'DELETE' },
+      );
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || 'Could not remove listing');
+      setActionMessage('Listing removed. Existing reservations and impact history were kept.');
+      await loadData();
+    } catch (err) {
+      setActionMessage(err.message || 'Could not remove listing');
+    } finally {
+      setDeletingListingId(null);
+    }
+  }
+
   async function completePickup(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -483,6 +509,15 @@ function App() {
                     <div><dt>Available</dt><dd>{listing.remainingQuantity} {listing.unit}</dd></div>
                     <div><dt>Pickup until</dt><dd>{new Date(listing.pickupEnd).toLocaleString()}</dd></div>
                   </dl>
+                  <button
+                    className="outline-button donor-delete-button"
+                    type="button"
+                    aria-label={`Delete ${listing.title} listing`}
+                    disabled={Boolean(deletingListingId)}
+                    onClick={() => removeListing(listing)}
+                  >
+                    {deletingListingId === listing.id ? 'Removing…' : 'Delete listing'}
+                  </button>
                 </article>
               ))}
             </div>
