@@ -9,10 +9,6 @@ const PROFILE_STORAGE_KEYS = {
 };
 const EMPTY_PUBLISH_TIMES = { pickupStart: '', pickupEnd: '', expiresAt: '' };
 const HERO_TITLE = 'Good food is better shared.';
-const HERO_TITLE_WORDS = HERO_TITLE.split(' ');
-const HERO_TITLE_WORD_OFFSETS = HERO_TITLE_WORDS.map((_, wordIndex) =>
-  HERO_TITLE_WORDS.slice(0, wordIndex).reduce((offset, word) => offset + word.length + 1, 0),
-);
 const BACKGROUND_IMAGES = [
   '/grocery-assortment.jpg',
   '/produce-crates.jpg',
@@ -359,26 +355,7 @@ function App() {
       <section className="hero">
         <div className="hero-copy-block">
           <p className="eyebrow">SDG 2 · Zero Hunger</p>
-          <h1 aria-label={HERO_TITLE}>
-            {HERO_TITLE_WORDS.map((word, wordIndex) => (
-              <React.Fragment key={word}>
-                {wordIndex > 0 && ' '}
-                <span className={`hero-word${word === 'better' ? ' hero-word-accent' : ''}`} aria-hidden="true">
-                  {Array.from(word).map((character, characterIndex) => (
-                    <span
-                      className="hero-letter"
-                      key={characterIndex}
-                      style={{
-                        animationDelay: `${(HERO_TITLE_WORD_OFFSETS[wordIndex] + characterIndex) * 0.045}s`,
-                      }}
-                    >
-                      {character}
-                    </span>
-                  ))}
-                </span>
-              </React.Fragment>
-            ))}
-          </h1>
+          <h1>{HERO_TITLE}</h1>
           <p className="hero-copy">
             Have a little extra? Share it with your community. Need a little help? See what's available.
           </p>
