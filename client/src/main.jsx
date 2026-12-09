@@ -292,20 +292,28 @@ function App() {
           />
         ))}
       </div>
-      <nav className="nav" id="home">
-        <a className="brand" href="#" aria-label="PantryPulse home">
-          <img className="brand-mark" src="/foodbite-mark.png" alt="FoodBite logo" />
-          <span>PantryPulse</span>
-        </a>
-        <div className="nav-actions">
-          <button className="outline-button" type="button" onClick={() => startProfileSetup('DONOR')}>Create profile</button>
-          <button className="outline-button" type="button" onClick={openPublish}>Publish food</button>
-          <button className="outline-button" type="button" onClick={loadData}>Refresh</button>
+      <header className="site-header" id="home">
+        <nav className="nav" aria-label="Main navigation">
+          <a className="brand" href="#home" aria-label="PantryPulse home">
+            <img className="brand-mark" src="/foodbite-mark.png" alt="" />
+            <span>PantryPulse</span>
+          </a>
+          <div className="nav-links">
+            <a href="#listings">Find food</a>
+            <a href="#pickup">Pickup desk</a>
+            <a href="#donor-dashboard">My listings</a>
+          </div>
+          <div className="nav-actions">
+            <button className="outline-button" type="button" onClick={() => startProfileSetup('DONOR')}>Create profile</button>
+            <button className="primary-button" type="button" onClick={openPublish}>Share food</button>
+            <button className="refresh-button" type="button" onClick={loadData}>Refresh</button>
+          </div>
+        </nav>
+        <div className="profile-summary" aria-label="Profiles saved on this browser">
+          <span>Donor <strong>{profiles.DONOR?.name || 'not set'}</strong></span>
+          <span>Recipient <strong>{profiles.RECIPIENT?.name || 'not set'}</strong></span>
         </div>
-      </nav>
-      <div className="profile-summary">
-        Donor: {profiles.DONOR?.name || 'not set'} · Recipient: {profiles.RECIPIENT?.name || 'not set'}
-      </div>
+      </header>
 
       <section className="hero">
         <div className="hero-copy-block">
@@ -413,7 +421,7 @@ function App() {
           ))}
         </div>
 
-        <section className="donor-dashboard" aria-labelledby="donor-dashboard-heading">
+        <section className="donor-dashboard" id="donor-dashboard" aria-labelledby="donor-dashboard-heading">
           <div className="section-heading">
             <div>
               <p className="eyebrow">Donor workspace</p>

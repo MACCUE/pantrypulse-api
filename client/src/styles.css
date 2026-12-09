@@ -33,16 +33,26 @@ main { position: relative; isolation: isolate; min-height: 100vh; }
     scroll-behavior: auto !important;
   }
 }
+.site-header { position: sticky; top: 0; z-index: 15; border-bottom: 1px solid rgba(21,53,43,.1); background: rgba(255,255,255,.94); backdrop-filter: blur(14px); }
 .nav {
-  height: 72px; display: flex; align-items: center; justify-content: space-between;
-  max-width: 1180px; margin: 0 auto; padding: 0 20px;
+  min-height: 76px; display: flex; align-items: center; gap: 28px;
+  max-width: 1220px; margin: 0 auto; padding: 0 24px;
 }
-.nav-actions { flex-wrap: wrap; justify-content: flex-end; }
-.profile-summary { max-width: 1180px; margin: 0 auto; padding: 0 20px 12px; color: #687a73; font-size: 13px; }
+.nav-links { display: flex; align-items: center; gap: 26px; margin-left: auto; }
+.nav-links a { color: #53645d; font-size: 14px; font-weight: 600; text-decoration: none; transition: color .18s ease; }
+.nav-links a:hover { color: #0b6b52; }
+.nav-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.nav-actions .primary-button { width: auto; margin: 0; padding: 10px 15px; font-size: 14px; }
+.nav-actions .outline-button { padding: 9px 13px; font-size: 14px; }
+.refresh-button { border: 0; padding: 9px 10px; background: transparent; color: #687a73; font-size: 13px; font-weight: 650; cursor: pointer; }
+.refresh-button:hover { color: #0b6b52; }
+.profile-summary { max-width: 1220px; display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 auto; padding: 0 24px 12px; color: #718079; font-size: 12px; }
+.profile-summary span { display: flex; gap: 6px; }
+.profile-summary strong { color: #334940; font-weight: 650; }
 .brand {
   display: flex; align-items: center; gap: 11px; color: #15352b; text-decoration: none;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif; font-size: 19px;
-  font-style: italic; font-weight: 500; letter-spacing: -.02em;
+  font-weight: 700; letter-spacing: -.03em;
 }
 .brand-mark { width: 42px; height: 42px; border-radius: 10px; background: white; object-fit: contain; }
 .outline-button {
@@ -193,6 +203,8 @@ h1 {
   transition: transform .18s ease, border-color .2s ease, box-shadow .22s ease, background-color .2s ease;
 }
 .pickup-form .primary-button { height: 42px; }
+.site-header a:focus-visible, .site-header button:focus-visible { outline: 3px solid rgba(11,107,82,.32); outline-offset: 3px; }
+#listings, #pickup, #donor-dashboard { scroll-margin-top: 150px; }
 .donor-dashboard { margin-top: 40px; padding: 28px; border: 1px solid #e1e8e4; border-radius: 20px; background: rgba(255,255,255,.9); }
 .donor-dashboard .section-heading { margin-bottom: 20px; }
 .donor-summary { display: flex; flex-wrap: wrap; gap: 8px; color: #587066; font-size: 13px; }
@@ -241,11 +253,18 @@ h1 {
   .donor-listing-grid { grid-template-columns: 1fr 1fr; }
   .footer-inner { grid-template-columns: 1fr 1fr; gap: 32px; }
   .footer-brand { grid-column: 1 / -1; }
+  .nav { min-height: 70px; flex-wrap: wrap; gap: 12px 20px; padding-block: 12px; }
+  .nav-links { order: 3; width: 100%; justify-content: center; padding-top: 10px; border-top: 1px solid #e8ece8; }
+  .nav-actions { margin-left: auto; }
 }
 @media (max-width: 600px) {
-  .nav { height: auto; min-height: 64px; flex-wrap: wrap; gap: 12px; padding-block: 12px; }
-  .nav-actions { width: 100%; justify-content: flex-start; }
-  .profile-summary { padding-top: 4px; }
+  .nav { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .nav-links { order: 0; justify-content: flex-start; gap: 22px; overflow-x: auto; padding: 10px 0 2px; }
+  .nav-links a { flex: 0 0 auto; }
+  .nav-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr auto; margin-left: 0; }
+  .nav-actions .outline-button, .nav-actions .primary-button { padding-inline: 10px; font-size: 13px; }
+  .nav-actions .refresh-button { padding-inline: 8px; }
+  .profile-summary { padding: 0 20px 10px; }
   .hero { min-height: auto; }
   h1 { font-size: 48px; }
   .section-heading { align-items: stretch; flex-direction: column; }
