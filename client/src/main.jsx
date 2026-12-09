@@ -270,7 +270,7 @@ function App() {
           />
         ))}
       </div>
-      <nav className="nav">
+      <nav className="nav" id="home">
         <a className="brand" href="#" aria-label="PantryPulse home">
           <img className="brand-mark" src="/foodbite-mark.png" alt="FoodBite logo" />
           <span>PantryPulse</span>
@@ -327,7 +327,7 @@ function App() {
         </div>
       </section>
 
-      <section className="catalog">
+      <section className="catalog" id="listings">
         <div className="section-heading">
           <div>
             <p className="eyebrow">Available now</p>
@@ -374,7 +374,7 @@ function App() {
           ))}
         </div>
 
-        <section className="pickup-section" aria-labelledby="pickup-heading">
+        <section className="pickup-section" id="pickup" aria-labelledby="pickup-heading">
           <div className="section-heading">
             <div>
               <p className="eyebrow">Pickup desk</p>
@@ -410,6 +410,61 @@ function App() {
           </form>
         </section>
       </section>
+
+      <section className="footer-cta" aria-label="Get involved with PantryPulse">
+        <div className="footer-cta-item">
+          <p>FOR FOOD DONORS</p>
+          <button type="button" onClick={openPublish}>
+            Share surplus food <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div className="footer-cta-item">
+          <p>FOR RECIPIENTS</p>
+          <a href="#listings">
+            Browse available food <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div className="footer-brand">
+            <a className="brand" href="#home" aria-label="PantryPulse home">
+              <img className="brand-mark" src="/foodbite-mark.png" alt="" />
+              <span>PantryPulse</span>
+            </a>
+            <p className="footer-tagline">Good food is better shared.</p>
+            <p>Connecting surplus food with people in the community who can use it.</p>
+          </div>
+          <nav className="footer-links" aria-label="About PantryPulse">
+            <h2>ABOUT PANTRYPULSE</h2>
+            <a href="#home">Our purpose</a>
+            <a href="#listings">Browse food</a>
+            <a href="https://sdgs.un.org/goals/goal2" target="_blank" rel="noreferrer">
+              Zero Hunger
+            </a>
+          </nav>
+          <nav className="footer-links" aria-label="Food sharing">
+            <h2>FOR THE COMMUNITY</h2>
+            <button className="footer-action" type="button" onClick={openPublish}>
+              Publish surplus food
+            </button>
+            <a href="#listings">Find available food</a>
+            <a href="#pickup">Confirm a pickup</a>
+          </nav>
+          <nav className="footer-links" aria-label="Project information">
+            <h2>LEARN MORE</h2>
+            <a href="https://sdgs.un.org/goals/goal2" target="_blank" rel="noreferrer">
+              UN Sustainable Development Goal 2
+            </a>
+            <a href="#home">Back to top</a>
+          </nav>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} PantryPulse</span>
+          <span>Community food sharing, made simpler.</span>
+        </div>
+      </footer>
 
       {showReserve && (
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setShowReserve(null)}>
