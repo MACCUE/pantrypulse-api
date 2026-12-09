@@ -163,6 +163,7 @@ h1 {
 }
 .modal {
   width: min(440px, 100%); display: grid; gap: 14px; border-radius: 20px;
+  max-height: calc(100vh - 40px); overflow-y: auto;
   background: white; padding: 24px; box-shadow: 0 24px 80px rgba(20, 45, 36, .24);
   animation: modal-arrive .26s cubic-bezier(.2,.8,.2,1) both;
 }
@@ -192,6 +193,7 @@ h1 {
 .modal-actions { justify-content: flex-end; margin-top: 6px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-grid .full { grid-column: 1 / -1; }
+.time-guidance { margin: 0; border-left: 3px solid #d46b22; border-radius: 4px; padding: 10px 12px; background: #fff7ef; color: #64746c; font-size: 12px; line-height: 1.55; }
 .state-card { border: 1px solid #dde7e2; border-radius: 16px; padding: 28px; text-align: center; color: #687a73; }
 .state-card.error { color: #a43b34; background: #fff4f2; }
 .pickup-section { margin-top: 48px; padding-top: 32px; border-top: 1px solid #e1e8e4; }

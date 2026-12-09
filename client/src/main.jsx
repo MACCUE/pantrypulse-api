@@ -7,6 +7,7 @@ const PROFILE_STORAGE_KEYS = {
   DONOR: 'pantrypulse.donor-profile',
   RECIPIENT: 'pantrypulse.recipient-profile',
 };
+const EMPTY_PUBLISH_TIMES = { pickupStart: '', pickupEnd: '', expiresAt: '' };
 const HERO_TITLE = 'Good food is better shared.';
 const HERO_TITLE_WORDS = HERO_TITLE.split(' ');
 const HERO_TITLE_WORD_OFFSETS = HERO_TITLE_WORDS.map((_, wordIndex) =>
@@ -23,6 +24,11 @@ const BACKGROUND_IMAGES = [
   '/food-box.png',
   '/community-pantry-shelves.png',
 ];
+
+function toLocalDateTimeValue(date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
 
 function readProfile(role) {
   const key = PROFILE_STORAGE_KEYS[role];
@@ -71,6 +77,8 @@ function App() {
   const [error, setError] = useState('');
   const [showReserve, setShowReserve] = useState(null);
   const [showPublish, setShowPublish] = useState(false);
+  const [publishTimes, setPublishTimes] = useState(EMPTY_PUBLISH_TIMES);
+  const [publishError, setPublishError] = useState('');
   const [showProfile, setShowProfile] = useState(false);
   const [profileRole, setProfileRole] = useState('DONOR');
   const [profileAction, setProfileAction] = useState(null);
@@ -82,6 +90,8 @@ function App() {
   }));
   const [reservations, setReservations] = useState([]);
   const [actionMessage, setActionMessage] = useState('');
+  const minPublishDateTime = toLocalDateTimeValue(new Date());
+  const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'your local timezone';
 
   async function loadData() {
     setLoading(true);
@@ -154,7 +164,18 @@ function App() {
     setProfileError('');
   }
 
+  function resetPublishForm() {
+    setPublishTimes({ ...EMPTY_PUBLISH_TIMES });
+    setPublishError('');
+  }
+
+  function closePublish() {
+    setShowPublish(false);
+    resetPublishForm();
+  }
+
   function openPublish() {
+    resetPublishForm();
     if (!profiles.DONOR) {
       startProfileSetup('DONOR', 'publish');
       return;
@@ -232,7 +253,27 @@ function App() {
   async function publishListing(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setPublishError('');
     setActionMessage('');
+
+    const pickupStart = new Date(String(form.get('pickupStart')));
+    const pickupEnd = new Date(String(form.get('pickupEnd')));
+    const expiresAt = new Date(String(form.get('expiresAt')));
+    const now = new Date();
+
+    if (pickupStart <= now) {
+      setPublishError('Choose a pickup start time in the future.');
+      return;
+    }
+    if (pickupEnd <= pickupStart) {
+      setPublishError('Pickup end must be later than pickup start.');
+      return;
+    }
+    if (expiresAt <= pickupEnd) {
+      setPublishError('Food expiry must be later than the pickup end time.');
+      return;
+    }
+
     try {
       const response = await fetch(`${API_URL}/listings`, {
         method: 'POST',
@@ -244,18 +285,18 @@ function App() {
           category: form.get('category'),
           totalQuantity: Number(form.get('quantity')),
           unit: form.get('unit'),
-          expiresAt: form.get('expiresAt'),
-          pickupStart: form.get('pickupStart'),
-          pickupEnd: form.get('pickupEnd'),
+          expiresAt: expiresAt.toISOString(),
+          pickupStart: pickupStart.toISOString(),
+          pickupEnd: pickupEnd.toISOString(),
         }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || 'Could not publish listing');
       setActionMessage('Listing published successfully.');
-      setShowPublish(false);
+      closePublish();
       await loadData();
     } catch (err) {
-      setActionMessage(err.message);
+      setPublishError(err.message || 'Could not publish listing');
     }
   }
 
@@ -579,7 +620,7 @@ function App() {
       )}
 
       {showPublish && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={() => setShowPublish(false)}>
+        <div className="modal-backdrop" role="presentation" onMouseDown={closePublish}>
           <form className="modal wide" onSubmit={publishListing} onMouseDown={(event) => event.stopPropagation()}>
             <p className="eyebrow">Share surplus</p>
             <h2>Publish a food listing</h2>
@@ -589,13 +630,61 @@ function App() {
               <label>Category<input name="category" required /></label>
               <label>Quantity<input name="quantity" type="number" min="1" required /></label>
               <label>Unit<input name="unit" placeholder="kg, items, litres" required /></label>
-              <label>Expires at<input name="expiresAt" type="datetime-local" required /></label>
-              <label>Pickup starts<input name="pickupStart" type="datetime-local" required /></label>
-              <label>Pickup ends<input name="pickupEnd" type="datetime-local" required /></label>
+              <p className="time-guidance full">
+                Times use {localTimeZone}; date format follows your browser settings. Choose a future pickup start, then a later pickup end, and an expiry after pickup ends.
+              </p>
+              <label>
+                Pickup starts
+                <input
+                  name="pickupStart"
+                  type="datetime-local"
+                  min={minPublishDateTime}
+                  value={publishTimes.pickupStart}
+                  onChange={(event) => {
+                    setPublishTimes((current) => ({
+                      ...current,
+                      pickupStart: event.target.value,
+                      pickupEnd: '',
+                      expiresAt: '',
+                    }));
+                    setPublishError('');
+                  }}
+                  required
+                />
+              </label>
+              <label>
+                Pickup ends
+                <input
+                  name="pickupEnd"
+                  type="datetime-local"
+                  min={publishTimes.pickupStart || minPublishDateTime}
+                  value={publishTimes.pickupEnd}
+                  onChange={(event) => {
+                    setPublishTimes((current) => ({ ...current, pickupEnd: event.target.value, expiresAt: '' }));
+                    setPublishError('');
+                  }}
+                  required
+                />
+              </label>
+              <label>
+                Food expires
+                <input
+                  name="expiresAt"
+                  type="datetime-local"
+                  min={publishTimes.pickupEnd || minPublishDateTime}
+                  value={publishTimes.expiresAt}
+                  onChange={(event) => {
+                    setPublishTimes((current) => ({ ...current, expiresAt: event.target.value }));
+                    setPublishError('');
+                  }}
+                  required
+                />
+              </label>
               <label className="full">Description<textarea name="description" rows="3" /></label>
             </div>
+            {publishError && <p className="form-error" role="alert">{publishError}</p>}
             <div className="modal-actions">
-              <button className="outline-button" type="button" onClick={() => setShowPublish(false)}>Cancel</button>
+              <button className="outline-button" type="button" onClick={closePublish}>Cancel</button>
               <button className="primary-button" type="submit">Publish listing</button>
             </div>
           </form>
