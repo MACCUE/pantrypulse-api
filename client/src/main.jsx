@@ -65,6 +65,8 @@ function App() {
   const [listings, setListings] = useState([]);
   const [summary, setSummary] = useState({ completedPickups: 0, estimatedKgSaved: 0, estimatedMealsEquiv: 0 });
   const [query, setQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [listingSort, setListingSort] = useState('pickup');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showReserve, setShowReserve] = useState(null);
@@ -107,15 +109,35 @@ function App() {
     loadData();
   }, []);
 
+  const categories = useMemo(
+    () => [...new Set(listings.map((listing) => listing.category).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [listings],
+  );
+
   const visibleListings = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return listings;
-    return listings.filter((listing) =>
-      [listing.title, listing.category, listing.description]
+    return listings
+      .filter((listing) => categoryFilter === 'all' || listing.category === categoryFilter)
+      .filter((listing) =>
+        !needle || [listing.title, listing.category, listing.description]
         .filter(Boolean)
         .some((value) => value.toLowerCase().includes(needle)),
-    );
-  }, [listings, query]);
+      )
+      .sort((first, second) => {
+        if (listingSort === 'newest') return Date.parse(second.createdAt) - Date.parse(first.createdAt);
+        const dateField = listingSort === 'expiry' ? 'expiresAt' : 'pickupEnd';
+        return Date.parse(first[dateField]) - Date.parse(second[dateField]);
+      });
+  }, [listings, query, categoryFilter, listingSort]);
+
+  const donorListings = useMemo(
+    () => profiles.DONOR
+      ? listings
+        .filter((listing) => listing.donorId === profiles.DONOR.id)
+        .sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
+      : [],
+    [listings, profiles.DONOR],
+  );
 
   function startProfileSetup(role, action = null, listing = null) {
     setProfileRole(role);
@@ -333,14 +355,31 @@ function App() {
             <p className="eyebrow">Available now</p>
             <h2>Surplus food listings</h2>
           </div>
-          <label className="search">
-            <span className="sr-only">Search listings</span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search food or category"
-            />
-          </label>
+          <div className="catalog-controls">
+            <label className="search">
+              <span className="sr-only">Search listings</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search food or category"
+              />
+            </label>
+            <label className="filter-control">
+              <span>Category</span>
+              <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                <option value="all">All categories</option>
+                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select>
+            </label>
+            <label className="filter-control">
+              <span>Sort by</span>
+              <select value={listingSort} onChange={(event) => setListingSort(event.target.value)}>
+                <option value="pickup">Pickup ending soon</option>
+                <option value="expiry">Expiry date</option>
+                <option value="newest">Recently added</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {loading && <div className="state-card">Loading available food…</div>}
@@ -373,6 +412,56 @@ function App() {
             </article>
           ))}
         </div>
+
+        <section className="donor-dashboard" aria-labelledby="donor-dashboard-heading">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Donor workspace</p>
+              <h2 id="donor-dashboard-heading">My food listings</h2>
+            </div>
+            {profiles.DONOR && !loading && !error && (
+              <div className="donor-summary" aria-label="Your listing summary">
+                <span>{donorListings.length} {donorListings.length === 1 ? 'listing' : 'listings'}</span>
+                <span>{donorListings.reduce((total, listing) => total + listing.remainingQuantity, 0)} units remaining</span>
+              </div>
+            )}
+          </div>
+          {!profiles.DONOR ? (
+            <div className="donor-empty">
+              <p>Create a donor profile to see the food you have shared from this browser.</p>
+              <button className="outline-button" type="button" onClick={() => startProfileSetup('DONOR')}>
+                Create donor profile
+              </button>
+            </div>
+          ) : loading ? (
+            <div className="state-card">Loading your listings…</div>
+          ) : error ? (
+            <div className="state-card error">Your listings could not be loaded. Refresh and try again.</div>
+          ) : donorListings.length === 0 ? (
+            <div className="donor-empty">
+              <p>You have not published any food listings yet.</p>
+              <button className="primary-button" type="button" onClick={openPublish}>
+                Publish your first listing
+              </button>
+            </div>
+          ) : (
+            <div className="donor-listing-grid">
+              {donorListings.map((listing) => (
+                <article className="donor-listing-card" key={listing.id}>
+                  <div className="donor-listing-heading">
+                    <h3>{listing.title}</h3>
+                    <span className={`status ${listing.status.toLowerCase()}`}>{listing.status}</span>
+                  </div>
+                  <p>{listing.category}</p>
+                  <dl>
+                    <div><dt>Available</dt><dd>{listing.remainingQuantity} {listing.unit}</dd></div>
+                    <div><dt>Pickup until</dt><dd>{new Date(listing.pickupEnd).toLocaleString()}</dd></div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="pickup-section" id="pickup" aria-labelledby="pickup-heading">
           <div className="section-heading">
